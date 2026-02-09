@@ -12,8 +12,11 @@ import {
 import { Inbox } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { SendMessageCard, type Attachment } from './send-message-card';
+import { Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SPRING_CONFIG } from '@/lib/constants';
+import { useToast } from '@/components/ui/toast';
+import { useDemo } from '@/context/demo-context';
 
 // Swipe configuration
 const SWIPE_THRESHOLD = 150;
@@ -66,22 +69,34 @@ function EmptyState({
   activeCategory,
   otherCategoryTasks = [],
   onCategoryPress,
+  onCreateRule,
 }: {
   isFiltered?: boolean;
   activeCategory?: string;
   otherCategoryTasks?: { id: string; label: string; count: number }[];
   onCategoryPress?: (categoryId: string) => void;
+  onCreateRule?: (ruleName: string) => void;
 }) {
+  const { lastCreatedRuleTitle } = useDemo();
+  
   const totalOtherTasks = otherCategoryTasks.reduce(
     (sum, cat) => sum + cat.count,
     0,
   );
 
+  // DEMO INTERACTION
+  const ONBOARDING_SUGGESTIONS = [
+    'Notify me if my name is mentioned',
+    'Summarize this group every morning',
+    'Alert me for important emails',
+  ];
+
   const getEmptyMessage = () => {
     if (!isFiltered) {
       return {
-        title: 'All caught up!',
-        subtitle: 'No workflows pending review',
+        // DEMO INTERACTION
+        title: 'Create your first automation',
+        subtitle: 'AiRA works when you create rules. Try one of these:',
       };
     }
 
@@ -93,8 +108,9 @@ function EmptyState({
     }
 
     return {
-      title: 'All caught up!',
-      subtitle: 'No workflows pending review',
+      // DEMO INTERACTION
+      title: 'Create your first automation',
+      subtitle: 'AiRA works when you create rules. Try one of these:',
     };
   };
 
@@ -104,7 +120,7 @@ function EmptyState({
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col items-center justify-center py-16 text-center"
+      className="flex flex-col items-center justify-center py-16 text-center w-full max-w-md mx-auto px-6"
     >
       <motion.div
         initial={{ scale: 0.8 }}
@@ -126,10 +142,124 @@ function EmptyState({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="mt-1 text-sm text-muted-foreground"
+        className="mt-1 text-sm text-muted-foreground mb-8"
       >
         {subtitle}
       </motion.p>
+
+      {/* DEMO INTERACTION: Suggestion Buttons */}
+      {!isFiltered && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="w-full flex flex-col gap-3"
+        >
+          {ONBOARDING_SUGGESTIONS.map((suggestion, index) => (
+            <motion.button
+              key={suggestion}
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.4 + index * 0.1 }}
+              onClick={() => onCreateRule?.(suggestion)}
+              className="w-full text-left px-4 py-3 rounded-xl bg-card border border-border hover:bg-accent/50 hover:border-accent-foreground/20 transition-all duration-200 text-sm font-medium text-foreground flex items-center justify-between group"
+            >
+              <span>{suggestion}</span>
+              <span className="text-muted-foreground group-hover:text-primary transition-colors">
+                →
+              </span>
+            </motion.button>
+          ))}
+        </motion.div>
+      )}
+
+      {/* // AI PREVIEW ONBOARDING EXPERIENCE */}
+      {lastCreatedRuleTitle && !isFiltered && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          className="w-full mt-6"
+        >
+           <div className="flex items-center gap-2 mb-3 px-1">
+             <Sparkles className="h-4 w-4 text-indigo-500" />
+             <span className="text-xs font-semibold text-indigo-500 tracking-wide uppercase">
+               AiRA Preview
+             </span>
+           </div>
+
+           <div className="group relative rounded-xl bg-card border border-indigo-500/20 shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-500">
+             <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent pointer-events-none" />
+             
+             <div className="p-4 bg-muted/30 relative z-10">
+                {/* Chat Preview */}
+                {lastCreatedRuleTitle.includes('Notify me') && (
+                  <div className="space-y-3">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[10px] font-medium text-muted-foreground ml-1">Rahul</span>
+                      <div className="bg-background border border-border/60 px-3 py-2.5 rounded-2xl rounded-tl-sm text-sm shadow-sm max-w-[90%] w-fit">
+                        hey <span className="text-indigo-500 font-medium">@Aashutosh</span> can you review this?
+                      </div>
+                    </div>
+                    <div className="flex gap-2 items-center pl-1 animate-pulse">
+                       <Sparkles className="h-3 w-3 text-indigo-500 shrink-0" />
+                       <p className="text-xs text-indigo-600 dark:text-indigo-400 font-medium">
+                         You were mentioned in &quot;Family Group&quot;
+                       </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Summary Preview */}
+                {lastCreatedRuleTitle.includes('Summarize') && (
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-xs flex items-center gap-2 text-foreground mb-2">
+                      <span className="text-base">☀️</span> Morning Intelligence
+                    </h4>
+                    <ul className="space-y-2 pl-1">
+                      <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+                        <span><strong className="text-foreground">23 new</strong> messages in College Group</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                        <span><strong className="text-foreground">2 meetings</strong> today</span>
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
+                {/* Email Preview */}
+                {lastCreatedRuleTitle.includes('Alert me') && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between mb-1">
+                       <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                         <Sparkles className="h-3 w-3 text-indigo-500" />
+                         AiRA Alert
+                       </span>
+                       <span className="text-[9px] font-bold px-1.5 py-0.5 bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300 rounded tracking-wide">HIGH PRIORITY</span>
+                    </div>
+                    <div className="bg-background rounded-lg border border-border/60 p-3 shadow-sm">
+                      <p className="text-[10px] text-muted-foreground mb-0.5 uppercase tracking-wider">Subject</p>
+                      <p className="text-sm font-medium text-foreground">Offer Letter - Senior Engineer</p>
+                    </div>
+                  </div>
+                )}
+             </div>
+             
+             {/* Footer */}
+             <div className="px-4 py-2.5 bg-indigo-500/5 border-t border-indigo-500/10 flex justify-between items-center relative z-10">
+               <span className="text-[10px] font-medium text-indigo-600/70 dark:text-indigo-400/70">
+                 Simulated based on your rule
+               </span>
+               <div className="flex gap-1">
+                 <div className="h-1.5 w-1.5 rounded-full bg-indigo-500/40" />
+                 <div className="h-1.5 w-1.5 rounded-full bg-indigo-500/60" />
+                 <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
+               </div>
+             </div>
+           </div>
+        </motion.div>
+      )}
 
       {/* Category chips for filtered empty state */}
       {isFiltered && totalOtherTasks > 0 && (
@@ -301,24 +431,89 @@ export function CardStack({
   otherCategoryTasks = [],
   onCategoryPress,
 }: CardStackProps) {
+  const { showToast } = useToast();
+  const { setLastCreatedRuleTitle, lastCreatedRuleTitle } = useDemo();
+  // DEMO INTERACTION: Local state for temporary rules
+  const [localCards, setLocalCards] = useState<CardData[]>([]);
+
+  // Merge props cards with local cards
+  const allCards = useMemo(
+    () => [...localCards, ...cards],
+    [localCards, cards],
+  );
+
   // Only show top 3 cards for visual stack
-  const visibleCards = useMemo(() => cards.slice(0, 3), [cards]);
+  const visibleCards = useMemo(() => allCards.slice(0, 3), [allCards]);
 
   // Handle swipe dismiss
   const handleSwipeDismiss = useCallback(
     (cardId: string, direction: number) => {
-      onDismiss?.(cardId, direction);
+      // Check if it's a local card
+      const isLocal = localCards.some(c => c.id === cardId);
+      
+      if (isLocal) {
+        setLocalCards(prev => prev.filter(c => c.id !== cardId));
+      } else {
+        onDismiss?.(cardId, direction);
+      }
     },
-    [onDismiss],
+    [onDismiss, localCards],
   );
 
-  if (cards.length === 0) {
+  // DEMO INTERACTION: Handle creating a temporary rule
+  const handleCreateRule = useCallback((ruleName: string) => {
+    const timestamp = Date.now();
+    
+    // 1. Create the Rule Card (User Action Confirmation)
+    const newRule: BaseCardData = {
+      id: `temp-rule-${timestamp}`,
+      type: 'approve', 
+      title: 'New Automation Created',
+      subtitle: `Rule: "${ruleName}" is now active.`,
+      category: 'System',
+      timestamp: 'Just now',
+      priority: 'medium',
+    };
+
+    // 2. Create the AI Simulation Preview Card (Mock Output)
+    // We use the 'category' field to store the simulation type for rendering logic
+    let simCategory = 'sim-generic';
+    
+    if (ruleName.includes('Notify me')) {
+      simCategory = 'sim-mention';
+    } else if (ruleName.includes('Summarize')) {
+      simCategory = 'sim-summary';
+    } else if (ruleName.includes('Alert me')) {
+      simCategory = 'sim-email';
+    }
+
+    const previewCard: BaseCardData = {
+      id: `sim-preview-${timestamp}`,
+      type: 'approve', 
+      title: 'AiRA Simulation', 
+      subtitle: ruleName, // AI SIMULATION DATA FLOW FIX: Pass ruleName as subtitle
+      category: simCategory,
+      timestamp: 'Simulated',
+      priority: 'low',
+    };
+
+    // Add both cards: Rule first (top), then Preview (behind it)
+    setLocalCards(prev => [newRule, previewCard, ...prev]);
+    
+    // AI SIMULATION STATE FIX
+    setLastCreatedRuleTitle(ruleName);
+    
+    showToast('Demo rule created — backend not connected', 'info');
+  }, [showToast, setLastCreatedRuleTitle]);
+
+  if (allCards.length === 0) {
     return (
       <EmptyState
         isFiltered={isFiltered}
         activeCategory={activeCategory}
         otherCategoryTasks={otherCategoryTasks}
         onCategoryPress={onCategoryPress}
+        onCreateRule={handleCreateRule}
       />
     );
   }
@@ -363,21 +558,127 @@ export function CardStack({
           priority={card.priority}
           onDismiss={direction => handleSwipeDismiss(card.id, direction)}
         >
-          <div className="h-full flex flex-col space-y-3">
-            <h3 className="text-lg font-semibold text-foreground line-clamp-2">
-              {card.title}
-            </h3>
-            {card.subtitle && (
-              <p className="text-sm text-muted-foreground line-clamp-1">
-                {card.subtitle}
-              </p>
-            )}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="capitalize">{card.category}</span>
-              <span>|</span>
-              <span>{card.timestamp}</span>
+          {/* // AI SIMULATION PREVIEW: Custom Rendering */}
+          {card.id.startsWith('sim-preview-') ? (
+            <div className="h-full flex flex-col">
+              {/* Header */}
+              <div className="flex items-center gap-2 mb-4">
+                <div className="p-1.5 rounded-md bg-indigo-500/10 text-indigo-500">
+                  <Sparkles className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    AiRA Preview
+                  </h3>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                    Simulated Output
+                  </p>
+                </div>
+              </div>
+
+              {/* Content body based on type */}
+              <div className="flex-1 rounded-xl bg-muted/40 border border-border/50 p-4 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent pointer-events-none" />
+                
+                { card.category === 'sim-mention' && (
+                  <div className="space-y-4 relative z-10">
+                    {/* Chat Bubble */}
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs font-medium text-muted-foreground ml-1">Rahul</span>
+                      <div className="bg-white dark:bg-zinc-800 border border-border px-3 py-2 rounded-2xl rounded-tl-sm text-sm shadow-sm max-w-[90%]">
+                        hey <span className="text-indigo-500 font-medium">@Aashutosh</span> can you review this?
+                      </div>
+                    </div>
+                    {/* AiRA Annotation */}
+                    <div className="flex gap-2 items-start mt-2">
+                       <Sparkles className="h-3.5 w-3.5 text-indigo-500 mt-0.5 shrink-0" />
+                       <p className="text-sm text-indigo-600 dark:text-indigo-400">
+                         You were mentioned in &quot;Family Group&quot;
+                       </p>
+                    </div>
+                  </div>
+                )}
+
+                { card.category === 'sim-summary' && (
+                  <div className="space-y-3 relative z-10">
+                    <h4 className="font-medium text-sm flex items-center gap-2 text-foreground">
+                      <span className="text-lg">☀️</span> Morning Intelligence
+                    </h4>
+                    <ul className="space-y-2">
+                      <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+                        <span><strong className="text-foreground">23 new</strong> messages in College Group</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                        <span><strong className="text-foreground">2 meetings</strong> today</span>
+                      </li>
+                      <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                        <span><strong className="text-foreground">1 important</strong> email</span>
+                      </li>
+                    </ul>
+                  </div>
+                )}
+
+                { card.category === 'sim-email' && (
+                  <div className="space-y-3 relative z-10">
+                    <div className="flex items-center justify-between">
+                       <h4 className="font-medium text-sm text-foreground">AiRA Alert</h4>
+                       <span className="text-[10px] font-bold px-1.5 py-0.5 bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 rounded">HIGH PRIORITY</span>
+                    </div>
+                    
+                    <div className="bg-background rounded-lg border border-border p-3 shadow-sm">
+                      <p className="text-xs text-muted-foreground mb-1">Subject</p>
+                      <p className="text-sm font-medium text-foreground">Offer Letter - Senior Engineer</p>
+                    </div>
+
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+                      Marked as important and highlighted for you
+                    </p>
+                  </div>
+                )}
+                
+                { card.category === 'sim-generic' && (
+                  <div className="flex items-center justify-center h-full text-center p-4">
+                     <p className="text-sm text-muted-foreground">
+                       Simulation ready for: <br/>
+                       {/* AI SIMULATION STATE FIX: Use global state if valid, else fallback to card subtitle */}
+                       <span className="font-medium text-foreground">
+                         {lastCreatedRuleTitle || card.subtitle}
+                       </span>
+                     </p>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            // Standard Card Rendering
+            <div className="h-full flex flex-col space-y-3">
+              <h3 className="text-lg font-semibold text-foreground line-clamp-2">
+                {card.title}
+              </h3>
+              {card.subtitle && (
+                <p className="text-sm text-muted-foreground line-clamp-1">
+                  {card.subtitle}
+                </p>
+              )}
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span className="capitalize">{card.category}</span>
+                <span>|</span>
+                <span>{card.timestamp}</span>
+              </div>
+              {/* DEMO INTERACTION: Visual feedback for created rule */}
+              {card.id.startsWith('temp-rule-') && (
+                <div className="mt-auto pt-4">
+                  <div className="rounded-lg bg-green-500/10 text-green-600 px-3 py-2 text-sm font-medium border border-green-500/20 text-center">
+                    Rule Active
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </StackedCard>
       );
     })

@@ -4,6 +4,7 @@ import localFont from 'next/font/local';
 import './globals.css';
 import '../src/lib/api';
 import { Providers } from './providers';
+import { DemoProvider } from '@/context/demo-context';
 
 const geistSans = localFont({
   src: './fonts/GeistVF.woff',
@@ -40,7 +41,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen`}
       >
-        <Providers>{children}</Providers>
+        <Providers>
+          <DemoProvider>{children}</DemoProvider>
+        </Providers>
       </body>
     </html>
   );
