@@ -70,14 +70,20 @@ function EmptyState({
   otherCategoryTasks = [],
   onCategoryPress,
   onCreateRule,
+  lastCreatedRuleTitle,
+  setLastCreatedRuleTitle,
 }: {
   isFiltered?: boolean;
   activeCategory?: string;
   otherCategoryTasks?: { id: string; label: string; count: number }[];
   onCategoryPress?: (categoryId: string) => void;
   onCreateRule?: (ruleName: string) => void;
+  lastCreatedRuleTitle?: string | null;
+  setLastCreatedRuleTitle?: (title: string | null) => void;
 }) {
-  const { lastCreatedRuleTitle } = useDemo();
+  // FIX STATE RESET BY LIFTING STATE
+  // State lifted to parent content to avoid reset on re-render
+  // const [lastCreatedRuleTitle, setLastCreatedRuleTitle] = useState<string | null>(null);
   
   const totalOtherTasks = otherCategoryTasks.reduce(
     (sum, cat) => sum + cat.count,
@@ -115,6 +121,9 @@ function EmptyState({
   };
 
   const { title, subtitle } = getEmptyMessage();
+
+  // DEBUG PREVIEW STATE
+  console.log("LAST RULE:", lastCreatedRuleTitle);
 
   return (
     <motion.div
@@ -161,7 +170,11 @@ function EmptyState({
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.4 + index * 0.1 }}
-              onClick={() => onCreateRule?.(suggestion)}
+              onClick={() => {
+                setLastCreatedRuleTitle?.(suggestion.title);
+                onCreateRule?.(suggestion);
+              }}
+
               className="w-full text-left px-4 py-3 rounded-xl bg-card border border-border hover:bg-accent/50 hover:border-accent-foreground/20 transition-all duration-200 text-sm font-medium text-foreground flex items-center justify-between group"
             >
               <span>{suggestion}</span>
@@ -173,19 +186,24 @@ function EmptyState({
         </motion.div>
       )}
 
-      {/* // AI PREVIEW ONBOARDING EXPERIENCE */}
+      {/* // FINAL WORKING AI PREVIEW */}
       {lastCreatedRuleTitle && !isFiltered && (
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           className="w-full mt-6"
         >
-           <div className="flex items-center gap-2 mb-3 px-1">
+           <div className="flex items-center gap-2 mb-2 px-1">
              <Sparkles className="h-4 w-4 text-indigo-500" />
              <span className="text-xs font-semibold text-indigo-500 tracking-wide uppercase">
                AiRA Preview
              </span>
            </div>
+           
+           {/* // EXPLAIN AI SIMULATION */}
+           <p className="text-xs text-muted-foreground mb-4 px-1 leading-relaxed">
+             This is a simulation of what AiRA will automatically do after you create the rule.
+           </p>
 
            <div className="group relative rounded-xl bg-card border border-indigo-500/20 shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-500">
              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent pointer-events-none" />
@@ -432,9 +450,20 @@ export function CardStack({
   onCategoryPress,
 }: CardStackProps) {
   const { showToast } = useToast();
-  const { setLastCreatedRuleTitle, lastCreatedRuleTitle } = useDemo();
+
+
+
+  // Lifted state for onboarding preview
+  const [lastCreatedRuleTitle, setLastCreatedRuleTitle] = useState<string | null>(null);
   // DEMO INTERACTION: Local state for temporary rules
   const [localCards, setLocalCards] = useState<CardData[]>([]);
+
+  // DEMO RESET BUTTON
+  const handleResetDemo = useCallback(() => {
+    setLocalCards([]);
+    setLastCreatedRuleTitle(null);
+    showToast('Demo reset to onboarding', 'info');
+  }, [showToast]);
 
   // Merge props cards with local cards
   const allCards = useMemo(
@@ -514,6 +543,8 @@ export function CardStack({
         otherCategoryTasks={otherCategoryTasks}
         onCategoryPress={onCategoryPress}
         onCreateRule={handleCreateRule}
+        lastCreatedRuleTitle={lastCreatedRuleTitle}
+        setLastCreatedRuleTitle={setLastCreatedRuleTitle}
       />
     );
   }
@@ -671,10 +702,19 @@ export function CardStack({
               </div>
               {/* DEMO INTERACTION: Visual feedback for created rule */}
               {card.id.startsWith('temp-rule-') && (
-                <div className="mt-auto pt-4">
+                <div className="mt-auto pt-4 space-y-3">
                   <div className="rounded-lg bg-green-500/10 text-green-600 px-3 py-2 text-sm font-medium border border-green-500/20 text-center">
                     Rule Active
                   </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleResetDemo();
+                    }}
+                    className="w-full text-center text-xs text-muted-foreground hover:text-foreground transition-colors py-2"
+                  >
+                    Reset Demo
+                  </button>
                 </div>
               )}
             </div>
@@ -696,6 +736,8 @@ export function CardStack({
       style={{ paddingBottom: stackOffset }}
     >
       <AnimatePresence mode="popLayout">{cardElements}</AnimatePresence>
+
+
     </div>
   );
 }
